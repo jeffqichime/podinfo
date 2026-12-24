@@ -1,0 +1,12 @@
+# Helm values for weather on cluster flux-sim (per-service overrides)
+fullnameOverride: weather
+ui:
+  message: "weather v2 - only me"
+backends:
+  - http://nowcast:9898/echo
+  - http://forecast:9898/echo
+  - http://climate:9898/echo
+grpcBackends:
+  - grpc://nowcast:9999
+  - grpc://forecast:9999
+  - grpc://climate:9999

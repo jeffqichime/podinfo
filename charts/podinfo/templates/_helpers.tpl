@@ -93,7 +93,7 @@ Format a scalar. Numbers from values files are floats, large whole ones would pr
 The podinfo image reference.
 */}}
 {{- define "podinfo.image" -}}
-{{- printf "%s:%s" .Values.image.repository (include "podinfo.scalar" .Values.image.tag) }}
+{{- printf "%s:%s" .Values.image.repository (include "podinfo.scalar" (.Values.appTag | default .Values.image.tag)) }}
 {{- end }}
 
 {{/*

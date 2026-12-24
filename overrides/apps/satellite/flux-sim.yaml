@@ -1,0 +1,4 @@
+# Helm values for satellite on cluster flux-sim (per-service overrides)
+fullnameOverride: satellite
+ui:
+  message: "satellite v1"
