@@ -1,7 +1,7 @@
 # Helm values for weather on cluster flux-sim (per-service overrides)
 fullnameOverride: weather
 ui:
-  message: "XXXXXXXX jqi - flux auto deploy test"
+  message: "weather v2 - only me"
 backends:
   - http://nowcast:9898/echo
   - http://forecast:9898/echo
