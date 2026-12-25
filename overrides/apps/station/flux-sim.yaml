@@ -1,0 +1,4 @@
+# Helm values for station on cluster flux-sim (per-service overrides)
+fullnameOverride: station
+ui:
+  message: "station v1"
