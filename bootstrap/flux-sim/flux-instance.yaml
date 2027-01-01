@@ -1,0 +1,26 @@
+# Flux install for cluster flux-sim. Applied by hand, NOT synced by Flux:
+#   kubectl --context=flux-sim apply -f bootstrap/flux-sim/flux-instance.yaml
+# Kept outside clusters/flux-sim/ on purpose, so Flux does not manage (or prune) its own install.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux                     # must be named "flux"
+  namespace: flux-system
+spec:
+  distribution:
+    version: "2.x"               # controller version ring
+    registry: ghcr.io/fluxcd
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+    - source-watcher             # needed for ArtifactGenerator
+  cluster:
+    type: kubernetes
+  sync:                          # operator creates GitRepository + Kustomization "flux-system"
+    kind: GitRepository
+    url: https://github.com/jeffqichime/podinfo
+    ref: refs/heads/flux-sim
+    path: clusters/flux-sim      # only thing that differs per cluster
+    interval: 1m

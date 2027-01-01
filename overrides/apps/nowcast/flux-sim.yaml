@@ -1,0 +1,12 @@
+# Helm values for nowcast on cluster flux-sim (per-service overrides)
+fullnameOverride: nowcast
+ui:
+  message: "nowcast v1"
+backends:
+  - http://station:9898/echo
+  - http://satellite:9898/echo
+  - http://radar:9898/echo
+grpcBackends:
+  - grpc://station:9999
+  - grpc://satellite:9999
+  - grpc://radar:9999

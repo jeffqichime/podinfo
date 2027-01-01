@@ -1,0 +1,4 @@
+# Helm values for climate on cluster flux-sim (per-service overrides)
+fullnameOverride: climate
+ui:
+  message: "climate v1"

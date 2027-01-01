@@ -1,0 +1,3 @@
+# Edited by the "deploy bot" (by hand in this POC).
+# appTag = image tag to run (podinfo images are tagged by version: 7.1.0, 6.9.0, ...)
+appTag: "7.1.0"

@@ -15,6 +15,9 @@ backends: [] # @schema item: string
 # gRPC echo backend URLs, grpc://host:port or grpcs://host:port for TLS
 grpcBackends: [] # @schema item: string
 
+# appTag: set by overrides/apptags/<app>/<env>/apptag.yaml; overrides image.tag when set
+appTag: ""
+
 image:
   repository: ghcr.io/stefanprodan/podinfo
   tag: 7.1.0 # @schema type:[string, number]
