@@ -1,3 +1,30 @@
+# Per-service source: only the files listed under "copy" go into satellite's package,
+# so a commit upgrades satellite only when one of those files changed.
+apiVersion: source.extensions.fluxcd.io/v1beta1
+kind: ArtifactGenerator
+metadata:
+  name: satellite
+  namespace: microservices
+spec:
+  sources:
+    - alias: repo
+      kind: GitRepository
+      name: flux-system               # root GitRepository created by FluxInstance.sync
+      namespace: flux-system
+  artifacts:
+    - name: satellite                        # creates ExternalArtifact "satellite"
+      originRevision: "@repo"         # records the git commit; not part of the package hash
+      copy:                           # values merged in order, later wins (like Argo helm.valueFiles)
+        - from: "@repo/charts/podinfo/"
+          to: "@artifact/"
+          exclude: ["*.md"]
+        - from: "@repo/overrides/apps/satellite/flux-sim.yaml"
+          to: "@artifact/podinfo/values.yaml"
+          strategy: Merge
+        - from: "@repo/overrides/apptags/satellite/flux-sim/apptag.yaml"
+          to: "@artifact/podinfo/values.yaml"
+          strategy: Merge
+---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -6,15 +33,6 @@ metadata:
 spec:
   interval: 10m
   releaseName: satellite
-  chart:
-    spec:
-      chart: ./charts/podinfo
-      reconcileStrategy: Revision      # chart version = <version>+<git sha12>; re-packages (and re-merges valuesFiles) on every commit
-      sourceRef:
-        kind: GitRepository
-        name: flux-system               # root GitRepository created by FluxInstance.sync
-        namespace: flux-system
-      valuesFiles:                      # merged in order, later wins (like Argo helm.valueFiles)
-        - charts/podinfo/values.yaml
-        - overrides/apps/satellite/flux-sim.yaml
-        - overrides/apptags/satellite/flux-sim/apptag.yaml
+  chartRef:
+    kind: ExternalArtifact            # created by the ArtifactGenerator above
+    name: satellite
