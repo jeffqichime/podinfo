@@ -2,9 +2,9 @@
 
 Flux CD POC. This folder is what Flux deploys to the minikube cluster `flux-sim`.
 
-**Every microservice here is a Helm chart deployment.** Each file in `apps/` is a Flux
-`HelmRelease` that installs the podinfo Helm chart (`charts/podinfo/` in this repo) with its
-own values. There are no raw Deployment/Service manifests and no kustomize overlays here:
+**Every microservice here is a Helm chart deployment.** Each file in `apps/` has a Flux
+`ArtifactGenerator` (which files belong to the service) and a `HelmRelease` that installs the podinfo
+Helm chart (`charts/podinfo/` in this repo) with its own values. There are no raw Deployment/Service manifests and no kustomize overlays here:
 the chart renders the Deployment and Service.
 
 ## Layout
@@ -13,7 +13,7 @@ the chart renders the Deployment and Service.
 clusters/flux-sim/            <- FluxInstance spec.sync.path points here
 ├── README.md                 (ignored by Flux: only *.yaml is applied)
 ├── namespace.yaml            Namespace "microservices"
-└── apps/                     one HelmRelease per microservice
+└── apps/                     one ArtifactGenerator + HelmRelease per microservice
     ├── station.yaml
     ├── satellite.yaml
     ├── radar.yaml
@@ -28,28 +28,31 @@ clusters/flux-sim/            <- FluxInstance spec.sync.path points here
 ```
 GitRepository flux-system      source-controller polls this repo (branch flux-sim, every 1m)
         │ new commit SHA
+        ├─► Kustomization flux-system   kustomize-controller applies clusters/flux-sim/*.yaml
+        │                               -> Namespace + 7 ArtifactGenerators + 7 HelmReleases
         ▼
-Kustomization flux-system      kustomize-controller applies clusters/flux-sim/*.yaml
-        │                      -> Namespace + 7 HelmRelease objects
+ArtifactGenerator <service>    source-watcher copies the chart, merges the values, computes a hash
+        │ creates
         ▼
-HelmRelease <service>          helm-controller
-        │ creates HelmChart flux-system/microservices-<service>
-        ▼                      source-controller packages ./charts/podinfo -> podinfo-<version>.tgz
-helm upgrade --install <service> podinfo-<version>.tgz  (with the merged valuesFiles)
+ExternalArtifact <service>     package (chart + merged values); revision = hash of its files
+        │ only when the hash changed
+        ▼
+HelmRelease <service>          helm-controller runs helm upgrade --install <service>
         ▼
 Deployment + Service <service> in namespace microservices
 ```
 
-GitRepository and Kustomization `flux-system` are created by the FluxInstance
-(not stored in this repo). See `~/workspace/flux-sim-lab/flux-instance.yaml`.
+GitRepository and Kustomization `flux-system` are created by the FluxInstance in
+`bootstrap/flux-sim/flux-instance.yaml`, which is applied by hand. It must include the
+`source-watcher` component, or the cluster does not know the `ArtifactGenerator` type.
 
 ## Values: overrides + apptag
 
-Each HelmRelease has no inline values. It merges three files from this repo, in order (later wins),
+Each HelmRelease has no inline values. The ArtifactGenerator merges three files from this repo, in order (later wins),
 the same way Argo CD uses `helm.valueFiles`:
 
 ```
-spec.chart.spec.valuesFiles:
+spec.artifacts[].copy (merged into the package's values.yaml):
   - charts/podinfo/values.yaml                      chart defaults
   - overrides/apps/<svc>/flux-sim.yaml              per-service, per-cluster values (name, backends, ui)
   - overrides/apptags/<svc>/flux-sim/apptag.yaml    appTag: "<image tag>"   <- the deploy bot's file
@@ -61,44 +64,44 @@ The chart uses `appTag` as the image tag when it is set.
 
 ```
 # overrides/apptags/weather/flux-sim/apptag.yaml
-appTag: "6.9.0"
+appTag: "7.0.0"
 ```
 
-source-controller fetches the commit, the HelmChart re-packages the chart and re-merges the values files
-(`reconcileStrategy: Revision`), and helm-controller upgrades weather to image `podinfo:6.9.0`.
+source-controller fetches the commit, source-watcher rebuilds weather's package with a new hash,
+and helm-controller upgrades weather to image `podinfo:7.0.0`. The other services' hashes do not change.
 The HelmRelease file in `clusters/` does not change.
 
-## Anatomy of one HelmRelease (apps/weather.yaml)
+## Anatomy of one service (apps/weather.yaml)
 
 | Field | Meaning |
 |---|---|
-| `spec.chart.spec.chart: ./charts/podinfo` | Helm chart path inside this repo |
-| `spec.chart.spec.sourceRef` | GitRepository `flux-system`, the same repo Flux already fetches |
-| `spec.chart.spec.reconcileStrategy: Revision` | Chart version becomes `<Chart.yaml version>+<git sha12>`, so the deployed commit is visible per release (see below) |
-| `spec.releaseName` | Helm release name shown by `helm ls -n microservices` |
-| `spec.chart.spec.valuesFiles` | Values merged from `overrides/` and `overrides/apptags/` (see above) |
+| ArtifactGenerator `spec.sources` | GitRepository `flux-system`, the same repo Flux already fetches, called `@repo` |
+| ArtifactGenerator `spec.artifacts[].name` | Name of the ExternalArtifact it creates; must match `chartRef.name` |
+| ArtifactGenerator `originRevision: "@repo"` | Records the git commit on the ExternalArtifact; not part of the hash |
+| ArtifactGenerator `copy` | Chart first, then values merged from `overrides/` and `overrides/apptags/` (see above) |
+| HelmRelease `spec.chartRef` | Installs the chart from that ExternalArtifact |
+| HelmRelease `spec.releaseName` | Helm release name shown by `helm ls -n microservices` |
 | `fullnameOverride` (overrides file) | Deployment/Service name = service name (not `<name>-podinfo`) |
 | `backends` / `grpcBackends` (overrides file) | Replaces the `--backend-url` / `--grpc-backend-url` args from `deploy/microservices/*.yaml` |
 
 ## What triggers a deploy
 
-`reconcileStrategy: Revision` stamps the git commit into the chart version, e.g. `7.1.1+715f9f6a55a1`.
-Every new commit on `flux-sim` re-packages the chart, so **every commit upgrades every service**,
-even when only one file (or only this README) changed.
+The chart version is `<Chart.yaml version>+<package hash>`. The hash covers the chart (without `*.md`)
+and the merged values of one service, so **a commit upgrades only the services whose files changed**.
 
-| Commit changes | Result |
+| Commit changes | Expected result |
 |---|---|
-| `overrides/apptags/weather/flux-sim/apptag.yaml` | all services upgrade; only weather gets a new image |
-| a non-app file (e.g. `README.md`) | all services upgrade (new SHA = new chart version) |
-| a new file in `apps/` | new service installed; existing ones upgrade |
+| `overrides/apptags/weather/flux-sim/apptag.yaml` | only weather upgrades |
+| a file no service copies (e.g. `README.md`) | nothing upgrades |
+| a template or value in `charts/podinfo/` | all services upgrade |
+| a new file in `apps/` | new service installed; existing ones unchanged |
 | a file deleted from `apps/` | service uninstalled (Kustomization `prune: true`) |
-| `charts/podinfo/Chart.yaml` `version` | all services upgrade |
 
-Deploy proof: `flux get hr -n microservices` (or Web UI > HelmRelease > History) shows
-Chart Version `<version>+<sha12>`; compare it with the latest commit on `flux-sim`.
+The version no longer shows the git commit. To find it:
 
-To redeploy only the service whose file changed, use `reconcileStrategy: ChartVersion` instead
-(chart version is then just `7.1.1`, without the SHA).
+```
+kubectl --context=flux-sim -n microservices get externalartifact weather -o yaml | grep image.revision
+```
 
 ## Add or change a service
 
@@ -115,7 +118,7 @@ No `kubectl apply` or `helm install` is needed; Flux picks the change up within 
 ```
 flux --context=flux-sim get sources git -A
 flux --context=flux-sim get ks -A
-flux --context=flux-sim get sources chart -A
+kubectl --context=flux-sim -n microservices get artifactgenerator,externalartifact
 flux --context=flux-sim get hr -n microservices
 helm --kube-context flux-sim ls -n microservices
 ```
