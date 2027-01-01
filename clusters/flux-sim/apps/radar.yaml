@@ -17,7 +17,7 @@ spec:
       copy:                           # values merged in order, later wins (like Argo helm.valueFiles)
         - from: "@repo-8da9c160/charts/podinfo/"
           to: "@artifact/"
-          exclude: ["*.md"]
+          exclude: ["*.md", "LICENSE"]
         - from: "@repo-8da9c160/overrides/apps/radar/flux-sim.yaml"
           to: "@artifact/podinfo/values.yaml"
           strategy: Merge
