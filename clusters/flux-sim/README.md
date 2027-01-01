@@ -97,11 +97,27 @@ and the merged values of one service, so **a commit upgrades only the services w
 | a new file in `apps/` | new service installed; existing ones unchanged |
 | a file deleted from `apps/` | service uninstalled (Kustomization `prune: true`) |
 
-The version no longer shows the git commit. To find it:
+## Which commit is running?
+
+Look at `status.history[0].appVersion` of the HelmRelease (Flux UI > HelmRelease > Status or History),
+e.g. `7.1.0-07daed8` = image tag + the last commit that changed this service's image, values or chart.
 
 ```
-kubectl --context=flux-sim -n microservices get externalartifact weather -o yaml | grep image.revision
+kubectl --context=flux-sim -n microservices get hr -o json \
+  | jq -r '.items[] | [.metadata.name, .status.history[0].appVersion, .status.history[0].lastDeployed] | @tsv'
 ```
+
+The value comes from `overrides/apptags/<svc>/flux-sim/version.yaml`, written by `bootstrap/flux-sim/stamp.sh`:
+
+```
+git commit ...                    # the change
+bootstrap/flux-sim/stamp.sh       # second commit, records the first
+git push                          # both together
+```
+
+- Run it before every push, or the old commit stays recorded.
+- Merge PRs with a merge commit. Squash and rebase create new commit IDs that would not match.
+- Do not use the commit on the ExternalArtifact for this: it moves with every commit on the branch.
 
 ## Add or change a service
 
@@ -110,6 +126,7 @@ kubectl --context=flux-sim -n microservices get externalartifact weather -o yaml
 - Add: copy `apps/<svc>.yaml`, `overrides/apps/<svc>/` and `overrides/apptags/<svc>/` to the new name,
   replace the name inside them, commit, push.
 - Remove: delete the file, commit, push.
+- After any of these (except remove), run `bootstrap/flux-sim/stamp.sh` before pushing.
 
 No `kubectl apply` or `helm install` is needed; Flux picks the change up within about a minute.
 

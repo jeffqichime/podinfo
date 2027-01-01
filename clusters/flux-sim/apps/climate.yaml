@@ -24,6 +24,9 @@ spec:
         - from: "@repo/overrides/apptags/climate/flux-sim/apptag.yaml"
           to: "@artifact/podinfo/values.yaml"
           strategy: Merge
+        - from: "@repo/overrides/apptags/climate/flux-sim/version.yaml"   # appVersion = <tag>-<commit>
+          to: "@artifact/podinfo/Chart.yaml"
+          strategy: Merge
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
