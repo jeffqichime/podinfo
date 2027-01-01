@@ -7,25 +7,22 @@ metadata:
   namespace: microservices
 spec:
   sources:
-    - alias: repo-c77d59bf
+    - alias: repo-v1                  # bump (v2, v3...) whenever this ArtifactGenerator changes, see README
       kind: GitRepository
       name: flux-system               # root GitRepository created by FluxInstance.sync
       namespace: flux-system
   artifacts:
     - name: forecast                        # creates ExternalArtifact "forecast"
-      originRevision: "@repo-c77d59bf"         # records the git commit; not part of the package hash
+      originRevision: "@repo-v1"         # records the git commit; not part of the package hash
       copy:                           # values merged in order, later wins (like Argo helm.valueFiles)
-        - from: "@repo-c77d59bf/charts/podinfo/"
+        - from: "@repo-v1/charts/podinfo/"
           to: "@artifact/"
           exclude: ["*.md", "LICENSE"]
-        - from: "@repo-c77d59bf/overrides/apps/forecast/flux-sim.yaml"
+        - from: "@repo-v1/overrides/apps/forecast/flux-sim.yaml"
           to: "@artifact/podinfo/values.yaml"
           strategy: Merge
-        - from: "@repo-c77d59bf/overrides/apptags/forecast/flux-sim/apptag.yaml"
+        - from: "@repo-v1/overrides/apptags/forecast/flux-sim/apptag.yaml"
           to: "@artifact/podinfo/values.yaml"
-          strategy: Merge
-        - from: "@repo-c77d59bf/overrides/apptags/forecast/flux-sim/version.yaml"   # appVersion = <tag>-<commit>
-          to: "@artifact/podinfo/Chart.yaml"
           strategy: Merge
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2

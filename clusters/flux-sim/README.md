@@ -75,9 +75,9 @@ The HelmRelease file in `clusters/` does not change.
 
 | Field | Meaning |
 |---|---|
-| ArtifactGenerator `spec.sources` | GitRepository `flux-system`, the same repo Flux already fetches, called `@repo` |
+| ArtifactGenerator `spec.sources` | GitRepository `flux-system`, the same repo Flux already fetches, called `@repo-v1` |
 | ArtifactGenerator `spec.artifacts[].name` | Name of the ExternalArtifact it creates; must match `chartRef.name` |
-| ArtifactGenerator `originRevision: "@repo"` | Records the git commit on the ExternalArtifact; not part of the hash |
+| ArtifactGenerator `originRevision: "@repo-v1"` | Records the git commit on the ExternalArtifact; not part of the hash |
 | ArtifactGenerator `copy` | Chart first, then values merged from `overrides/` and `overrides/apptags/` (see above) |
 | HelmRelease `spec.chartRef` | Installs the chart from that ExternalArtifact |
 | HelmRelease `spec.releaseName` | Helm release name shown by `helm ls -n microservices` |
@@ -97,33 +97,22 @@ and the merged values of one service, so **a commit upgrades only the services w
 | a new file in `apps/` | new service installed; existing ones unchanged |
 | a file deleted from `apps/` | service uninstalled (Kustomization `prune: true`) |
 
-## Which commit is running?
+## Which commit changed a service?
 
-Look at `status.history[0].appVersion` of the HelmRelease (Flux UI > HelmRelease > Status or History),
-e.g. `7.1.0-07daed8` = image tag + the last commit that changed this service's image, values or chart.
-
-```
-kubectl --context=flux-sim -n microservices get hr -o json \
-  | jq -r '.items[] | [.metadata.name, .status.history[0].appVersion, .status.history[0].lastDeployed] | @tsv'
-```
-
-The value comes from `overrides/apptags/<svc>/flux-sim/version.yaml`, written by `bootstrap/flux-sim/stamp.sh`:
+Flux does not show it: the version is a package hash, and the commit on the ExternalArtifact moves with
+every commit on the branch. Use git:
 
 ```
-git commit ...                    # the change
-bootstrap/flux-sim/stamp.sh       # second commit, records the first
-git push                          # both together
+git log -1 --oneline -- overrides/apps/weather overrides/apptags/weather charts/podinfo
 ```
-
-- Run it before every push. `stamp.sh --push` does both; `stamp.sh --check` only verifies.
-- Merge PRs with a merge commit. Squash and rebase create new commit IDs that would not match.
-- Do not use the commit on the ExternalArtifact for this: it moves with every commit on the branch.
 
 ## Changing an ArtifactGenerator
 
-`stamp.sh` also sets the source alias to `repo-<hash>`, and changes it whenever the ArtifactGenerator changes.
-Do not edit it by hand. Without it, source-watcher v2.3.2 can skip the changed ArtifactGenerator when a new
-commit arrives at the same time: the service stays outdated but shows Ready, and Reconcile does not help.
+Editing the files it lists (image tag, values, chart) needs nothing special: commit and push.
+
+When you change the ArtifactGenerator itself, e.g. add a values file, also bump its source alias in the
+same commit, everywhere in that file: `repo-v1` -> `repo-v2`. Otherwise source-watcher v2.3.2 can skip the
+change: the service stays outdated but shows Ready, and Reconcile does not help.
 
 ## Add or change a service
 
@@ -132,7 +121,6 @@ commit arrives at the same time: the service stays outdated but shows Ready, and
 - Add: copy `apps/<svc>.yaml`, `overrides/apps/<svc>/` and `overrides/apptags/<svc>/` to the new name,
   replace the name inside them, commit, push.
 - Remove: delete the file, commit, push.
-- After any of these (except remove), run `bootstrap/flux-sim/stamp.sh` before pushing.
 
 No `kubectl apply` or `helm install` is needed; Flux picks the change up within about a minute.
 
