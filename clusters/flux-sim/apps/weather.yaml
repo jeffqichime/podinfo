@@ -7,24 +7,24 @@ metadata:
   namespace: microservices
 spec:
   sources:
-    - alias: repo-57dcee1c
+    - alias: repo-6971205b
       kind: GitRepository
       name: flux-system               # root GitRepository created by FluxInstance.sync
       namespace: flux-system
   artifacts:
     - name: weather                        # creates ExternalArtifact "weather"
-      originRevision: "@repo-57dcee1c"         # records the git commit; not part of the package hash
+      originRevision: "@repo-6971205b"         # records the git commit; not part of the package hash
       copy:                           # values merged in order, later wins (like Argo helm.valueFiles)
-        - from: "@repo-57dcee1c/charts/podinfo/"
+        - from: "@repo-6971205b/charts/podinfo/"
           to: "@artifact/"
           exclude: ["*.md", "LICENSE"]
-        - from: "@repo-57dcee1c/overrides/apps/weather/flux-sim.yaml"
+        - from: "@repo-6971205b/overrides/apps/weather/flux-sim.yaml"
           to: "@artifact/podinfo/values.yaml"
           strategy: Merge
-        - from: "@repo-57dcee1c/overrides/apptags/weather/flux-sim/apptag.yaml"
+        - from: "@repo-6971205b/overrides/apptags/weather/flux-sim/apptag.yaml"
           to: "@artifact/podinfo/values.yaml"
           strategy: Merge
-        - from: "@repo-57dcee1c/overrides/apptags/weather/flux-sim/version.yaml"   # appVersion = <tag>-<commit>
+        - from: "@repo-6971205b/overrides/apptags/weather/flux-sim/version.yaml"   # appVersion = <tag>-<commit>
           to: "@artifact/podinfo/Chart.yaml"
           strategy: Merge
 ---
