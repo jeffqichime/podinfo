@@ -115,9 +115,15 @@ bootstrap/flux-sim/stamp.sh       # second commit, records the first
 git push                          # both together
 ```
 
-- Run it before every push, or the old commit stays recorded.
+- Run it before every push. `stamp.sh --push` does both; `stamp.sh --check` only verifies.
 - Merge PRs with a merge commit. Squash and rebase create new commit IDs that would not match.
 - Do not use the commit on the ExternalArtifact for this: it moves with every commit on the branch.
+
+## Changing an ArtifactGenerator
+
+`stamp.sh` also sets the source alias to `repo-<hash>`, and changes it whenever the ArtifactGenerator changes.
+Do not edit it by hand. Without it, source-watcher v2.3.2 can skip the changed ArtifactGenerator when a new
+commit arrives at the same time: the service stays outdated but shows Ready, and Reconcile does not help.
 
 ## Add or change a service
 
