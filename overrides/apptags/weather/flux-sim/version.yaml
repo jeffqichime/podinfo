@@ -1,0 +1,2 @@
+# Written by bootstrap/flux-sim/stamp.sh: <image tag>-<last commit that changed this service>
+appVersion: "7.1.0-07daed8"
