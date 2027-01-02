@@ -1,8 +1,8 @@
 # Helm values for weather on cluster flux-sim (per-service overrides)
 fullnameOverride: weather
-# Run as an Argo Rollouts canary. 2 replicas: the canary is 1 extra pod next to the 2 old ones.
+# Run as an Argo Rollouts canary. 4 replicas, so the first canary step (25%) is exactly 1 pod.
 rolloutsEnabled: true
-replicaCount: 2
+replicaCount: 4
 ui:
   message: "weather v2 - only me"
 backends:
