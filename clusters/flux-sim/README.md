@@ -13,6 +13,7 @@ the chart renders the Deployment and Service.
 clusters/flux-sim/            <- FluxInstance spec.sync.path points here
 ├── README.md                 (ignored by Flux: only *.yaml is applied)
 ├── namespace.yaml            Namespace "microservices"
+├── infra/argo-rollouts.yaml  Argo Rollouts (CRD "Rollout" + controller), installed by Flux
 └── apps/                     one ArtifactGenerator + HelmRelease per microservice
     ├── station.yaml
     ├── satellite.yaml
@@ -96,6 +97,12 @@ and the merged values of one service, so **a commit upgrades only the services w
 | a template or value in `charts/podinfo/` | all services upgrade |
 | a new file in `apps/` | new service installed; existing ones unchanged |
 | a file deleted from `apps/` | service uninstalled (Kustomization `prune: true`) |
+
+## Deployment or Rollout
+
+The chart creates a Deployment by default. With `rolloutsEnabled: true` in a service's values it creates an
+Argo Rollouts `Rollout` with the same pods and a canary (`rollout.steps` in `charts/podinfo/values.yaml`).
+Flux applies it; the Argo Rollouts controller runs the canary.
 
 ## Which commit changed a service?
 

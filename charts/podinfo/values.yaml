@@ -6,6 +6,19 @@ fullnameOverride: ""
 namespaceOverride: ""
 
 replicaCount: 1 # @schema type:[integer, string];minimum:0
+
+# Create an Argo Rollouts "Rollout" (canary) instead of a Deployment. Needs Argo Rollouts in the cluster.
+rolloutsEnabled: false
+rollout:
+  # Abort the canary and go back to the old version when new pods are not ready after this many seconds.
+  progressDeadlineSeconds: 120 # @schema minimum:1
+  # Canary steps, used as spec.strategy.canary.steps
+  steps: # @schema item: object
+    - setWeight: 25
+    - pause: {duration: 60s}
+    - setWeight: 50
+    - pause: {duration: 60s}
+
 logLevel: info # @schema enum:[debug, info, warn, error, fatal, panic]
 # @schema type:[string, null]
 host: #0.0.0.0
