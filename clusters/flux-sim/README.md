@@ -104,6 +104,10 @@ The chart creates a Deployment by default. With `rolloutsEnabled: true` in a ser
 Argo Rollouts `Rollout` with the same pods and a canary (`rollout.steps` in `charts/podinfo/values.yaml`).
 Flux applies it; the Argo Rollouts controller runs the canary.
 
+A service with a `Rollout` also needs `healthCheckExprs` in its HelmRelease (see `apps/weather.yaml`). Flux cannot
+read a Rollout's status by itself and would report every canary as failed after the timeout. The HelmRelease
+`timeout` (default 5m) must be longer than the whole canary.
+
 ## Which commit changed a service?
 
 Flux does not show it: the version is a package hash, and the commit on the ExternalArtifact moves with

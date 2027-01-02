@@ -36,3 +36,13 @@ spec:
   chartRef:
     kind: ExternalArtifact            # created by the ArtifactGenerator above
     name: weather
+  # Flux cannot read a Rollout's status by itself: Argo Rollouts stores observedGeneration as text.
+  # Without this rule every upgrade ends in a timeout, even when the canary succeeded.
+  healthCheckExprs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: Rollout
+      inProgress: >-
+        !has(status.phase) || !has(status.observedGeneration) ||
+        status.observedGeneration != string(metadata.generation)
+      failed: status.phase == 'Degraded'
+      current: status.phase == 'Healthy'
