@@ -4,7 +4,7 @@ fullnameOverride: weather
 rolloutsEnabled: true
 replicaCount: 4
 ui:
-  message: "weather v4 - bad canary test"
+  message: "weather v3 - canary test"
 backends:
   - http://nowcast:9898/echo
   - http://forecast:9898/echo
