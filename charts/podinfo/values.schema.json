@@ -6,6 +6,9 @@
       "type": "object",
       "additionalProperties": true
     },
+    "appTag": {
+      "type": "string"
+    },
     "backend": {
       "type": [
         "string",
@@ -944,6 +947,40 @@
     "resources": {
       "type": "object",
       "additionalProperties": true
+    },
+    "rollout": {
+      "type": "object",
+      "properties": {
+        "progressDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pause": {
+                "type": "object",
+                "properties": {
+                  "duration": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "setWeight": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "rolloutsEnabled": {
+      "type": "boolean"
     },
     "securityContext": {
       "type": "object",

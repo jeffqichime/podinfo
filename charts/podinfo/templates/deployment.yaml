@@ -38,8 +38,13 @@
 {{- range $key, $value := .Values.podAnnotations }}
 {{- $_ := set $podAnnotations $key $value }}
 {{- end }}
+{{- if .Values.rolloutsEnabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+{{- else }}
 apiVersion: apps/v1
 kind: Deployment
+{{- end }}
 metadata:
   name: {{ template "podinfo.fullname" . }}
   namespace: {{ include "podinfo.namespace" . | quote }}
@@ -49,10 +54,20 @@ spec:
   {{- if not .Values.hpa.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  {{- if .Values.rolloutsEnabled }}
+  progressDeadlineSeconds: {{ .Values.rollout.progressDeadlineSeconds }}
+  progressDeadlineAbort: true
+  strategy:
+    canary:
+      maxUnavailable: 0
+      steps:
+        {{- toYaml .Values.rollout.steps | nindent 8 }}
+  {{- else }}
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 1
+  {{- end }}
   selector:
     matchLabels:
       {{- include "podinfo.selectorLabels" . | nindent 6 }}

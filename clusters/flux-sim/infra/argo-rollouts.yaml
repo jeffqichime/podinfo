@@ -1,0 +1,34 @@
+# Argo Rollouts: adds the CRD "kind: Rollout" and the controller that runs canaries.
+# Flux only installs it; services choose it with rolloutsEnabled in their values.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argo-rollouts
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: argo
+  namespace: argo-rollouts
+spec:
+  interval: 24h
+  url: https://argoproj.github.io/argo-helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: argo-rollouts
+  namespace: argo-rollouts
+spec:
+  interval: 1h
+  releaseName: argo-rollouts
+  chart:
+    spec:
+      chart: argo-rollouts
+      version: 2.38.2             # chart 2.38.2 = Argo Rollouts v1.7.2
+      sourceRef:
+        kind: HelmRepository
+        name: argo
+  values:
+    controller:
+      replicas: 1                 # one is enough for minikube
